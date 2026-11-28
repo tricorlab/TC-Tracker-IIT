@@ -1,5 +1,5 @@
 import { googleSheetsService } from '../services/googleSheets.service.js';
-import { SHEET_NAMES, SHEET_SCHEMAS } from '../config/sheets.config.js';
+import { SHEET_NAMES, SHEET_SCHEMAS, VALID_ROLES } from '../config/sheets.config.js';
 import { UserRow } from '../types/database.types.js';
 import { hashPassword, validatePasswordStrength } from '../utils/password.util.js';
 import { validateWorksheetHeaders } from '../validation/sheetValidators.js';
@@ -26,6 +26,11 @@ async function main() {
     console.error('Error: Missing required parameters for user provisioning.');
     console.error('Usage: npm run user:add <email> <fullName> [role] <password>');
     console.error('Or set ADMIN_INITIAL_EMAIL, ADMIN_INITIAL_NAME, and ADMIN_INITIAL_PASSWORD in backend/.env');
+    process.exit(1);
+  }
+
+  if (!VALID_ROLES.includes(role as any)) {
+    console.error(`Error: Invalid role '${role}'. Valid roles are: ${VALID_ROLES.join(', ')}`);
     process.exit(1);
   }
 
@@ -141,7 +146,7 @@ async function main() {
           staffName: updatedUser.FullName,
           staffEmail: updatedUser.Email,
           temporaryPassword: rawPassword,
-          loginUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/login`,
+          loginUrl: `${process.env.FRONTEND_URL || 'https://tctracker-iitm.vercel.app'}/login`,
         });
         if (emailResult.dispatched) {
           console.log(`[Email] SUCCESS: Credentials update email delivered to ${updatedUser.Email}!`);
@@ -220,7 +225,7 @@ async function main() {
         staffName: newUser.FullName,
         staffEmail: newUser.Email,
         temporaryPassword: rawPassword,
-        loginUrl: `${process.env.FRONTEND_URL || 'http://localhost:5173'}/login`,
+        loginUrl: `${process.env.FRONTEND_URL || 'https://tctracker-iitm.vercel.app'}/login`,
       });
       if (emailResult.dispatched) {
         console.log(`[Email] SUCCESS: Welcome onboarding email delivered to ${newUser.Email}!`);

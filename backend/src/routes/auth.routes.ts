@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authController } from '../controllers/auth.controller.js';
 import { authenticateSession } from '../middlewares/auth.middleware.js';
-import { requireStaff, requireManager, requireAdmin } from '../middlewares/role.middleware.js';
+import { requireStaff, requireAdmin } from '../middlewares/role.middleware.js';
 import { authRateLimiter, accountRateLimiter } from '../middlewares/rateLimiter.middleware.js';
 
 const router = Router();
@@ -22,10 +22,6 @@ router.post('/admin/reset-password', authenticateSession, requireAdmin, (req, re
 if (process.env.NODE_ENV !== 'production') {
   router.get('/test/staff', authenticateSession, requireStaff, (req, res) => {
     res.json({ success: true, message: 'Staff-level access granted', user: req.user });
-  });
-
-  router.get('/test/manager', authenticateSession, requireManager, (req, res) => {
-    res.json({ success: true, message: 'Manager-level access granted', user: req.user });
   });
 
   router.get('/test/admin', authenticateSession, requireAdmin, (req, res) => {

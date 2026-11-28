@@ -29,7 +29,6 @@ function evaluateRouteAccess(
   // Role permissions per path (Admin-only routes)
   if (
     targetPath.startsWith('/admin') ||
-    targetPath.startsWith('/manager') ||
     targetPath.startsWith('/attendance/marking') ||
     targetPath.startsWith('/leave/requests') ||
     targetPath.startsWith('/reports')
@@ -89,8 +88,8 @@ describe('--- [FRONTEND TEST SUITE] TC Tracker Frontend Authentication & RBAC --
       assert.equal(result.redirectPath, '/login');
     });
 
-    it('should redirect unauthenticated user from /manager to /login', () => {
-      const result = evaluateRouteAccess(null, false, '/manager');
+    it('should redirect unauthenticated user from /attendance/marking to /login', () => {
+      const result = evaluateRouteAccess(null, false, '/attendance/marking');
       assert.equal(result.canAccess, false);
       assert.equal(result.redirectPath, '/login');
     });
@@ -109,12 +108,6 @@ describe('--- [FRONTEND TEST SUITE] TC Tracker Frontend Authentication & RBAC --
       assert.equal(result.redirectPath, undefined);
     });
 
-    it('should redirect Staff visiting Manager portal (/manager) to /unauthorized (403)', () => {
-      const result = evaluateRouteAccess(staffUser, false, '/manager');
-      assert.equal(result.canAccess, false);
-      assert.equal(result.redirectPath, '/unauthorized');
-    });
-
     it('should redirect Staff visiting Admin panel (/admin) to /unauthorized (403)', () => {
       const result = evaluateRouteAccess(staffUser, false, '/admin');
       assert.equal(result.canAccess, false);
@@ -123,12 +116,9 @@ describe('--- [FRONTEND TEST SUITE] TC Tracker Frontend Authentication & RBAC --
   });
 
   describe('3. Admin Role Route Protection', () => {
-    it('should allow Admin to access /dashboard, /manager, and /admin', () => {
+    it('should allow Admin to access /dashboard and /admin', () => {
       const dash = evaluateRouteAccess(adminUser, false, '/dashboard');
       assert.equal(dash.canAccess, true);
-
-      const mgr = evaluateRouteAccess(adminUser, false, '/manager');
-      assert.equal(mgr.canAccess, true);
 
       const adm = evaluateRouteAccess(adminUser, false, '/admin');
       assert.equal(adm.canAccess, true);
@@ -365,7 +355,7 @@ describe('--- [FRONTEND TEST SUITE] TC Tracker Frontend Authentication & RBAC --
       const apiCode = fs.readFileSync(apiPath, 'utf8');
       assert.ok(apiCode.includes('onLeaveToday?:'), 'AdminDashboardData must type onLeaveToday');
       assert.ok(apiCode.includes('exceedingStaff:'), 'leaveSummary must type exceedingStaff');
-      assert.ok(apiCode.includes('staffAttendance?:'), 'ManagerDashboardData must type staffAttendance');
+      assert.ok(apiCode.includes('staffAttendance?:'), 'AdminDashboardData must type staffAttendance');
     });
   });
 

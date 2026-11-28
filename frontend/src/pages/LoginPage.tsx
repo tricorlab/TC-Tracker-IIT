@@ -97,7 +97,6 @@ export const LoginPage: React.FC = () => {
     // Admin-only paths
     const adminOnlyPrefixes = [
       '/admin',
-      '/manager',
       '/attendance/marking',
       '/leave/requests',
       '/reports',

@@ -11,9 +11,6 @@ router.use(authenticateSession);
 // Staff dashboard (all authenticated users can view their own dashboard)
 router.get('/staff', requireStaff, (req, res) => dashboardController.getStaff(req, res));
 
-// Admin dashboard (manager route aliases to admin)
-router.get('/manager', requireAdmin, (req, res) => dashboardController.getAdmin(req, res));
-
 // Admin dashboard, activity logs, email logs & database doctor
 router.get('/admin', requireAdmin, (req, res) => dashboardController.getAdmin(req, res));
 router.get('/activity-logs', requireAdmin, (req, res) => dashboardController.getActivityLogs(req, res));

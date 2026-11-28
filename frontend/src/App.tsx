@@ -12,7 +12,6 @@ import { SubmitLeavePage } from './pages/SubmitLeavePage';
 import { AttendanceMarkingPage } from './pages/AttendanceMarkingPage';
 import { LeaveRequestsPage } from './pages/LeaveRequestsPage';
 import { HolidaysPage } from './pages/HolidaysPage';
-import { ManagerPortalPage } from './pages/ManagerPortalPage';
 import { AdminPanelPage } from './pages/AdminPanelPage';
 import { LeaveManagementPage } from './pages/LeaveManagementPage';
 import { LeavePolicyPage } from './pages/LeavePolicyPage';
@@ -99,14 +98,6 @@ export const App: React.FC = () => {
             />
 
             {/* Operations Routes (Admin) */}
-            <Route
-              path="manager"
-              element={
-                <ProtectedRoute allowedRoles={['Admin']}>
-                  <ManagerPortalPage />
-                </ProtectedRoute>
-              }
-            />
             <Route
               path="attendance/marking"
               element={

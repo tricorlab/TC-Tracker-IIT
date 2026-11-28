@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "build": "tsc --noEmit -p tsconfig.app.json && vite build --configLoader native",
+    "typecheck": "tsc --noEmit -p tsconfig.app.json",
     "test": "tsx --test src/tests/*.test.ts",
     "lint": "oxlint",
     "preview": "vite preview"

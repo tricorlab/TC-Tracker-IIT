@@ -266,7 +266,7 @@ export class NoticeService {
             createdAt: nowIso,
             portalUrl: process.env.PORTAL_URL
               ? `${process.env.PORTAL_URL.replace(/\/$/, '')}/notices`
-              : 'http://localhost:5173/notices',
+              : 'https://tctracker-iitm.vercel.app/notices',
           });
 
           emailSummary = {
@@ -469,7 +469,7 @@ export class NoticeService {
       createdAt: notice.CreatedAt,
       portalUrl: process.env.PORTAL_URL
         ? `${process.env.PORTAL_URL.replace(/\/$/, '')}/notices`
-        : 'http://localhost:5173/notices',
+        : 'https://tctracker-iitm.vercel.app/notices',
     });
 
     // Update notice status

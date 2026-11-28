@@ -35,11 +35,6 @@ export function requireRole(allowedRoles: ValidRole[]) {
 export const requireStaff = requireRole(['Staff', 'Admin']);
 
 /**
- * Management / Admin-level access (Accessible ONLY by Admin)
- */
-export const requireManager = requireRole(['Admin']);
-
-/**
  * Admin-level access (Accessible ONLY by Admin)
  */
 export const requireAdmin = requireRole(['Admin']);

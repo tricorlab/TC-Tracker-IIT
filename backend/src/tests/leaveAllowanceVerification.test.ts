@@ -7,7 +7,7 @@ import { holidayService } from '../services/holiday.service.js';
 import { activityLogService } from '../services/activityLog.service.js';
 import { emailService } from '../services/email.service.js';
 import { UserRow } from '../types/database.types.js';
-import { requireAdmin, requireManager, requireStaff } from '../middlewares/role.middleware.js';
+import { requireAdmin, requireStaff } from '../middlewares/role.middleware.js';
 import { leaveController } from '../controllers/leave.controller.js';
 
 describe('--- [LEAVE ALLOWANCE & VERIFICATION TEST SUITE] TC Tracker ---', () => {
@@ -437,24 +437,24 @@ describe('--- [LEAVE ALLOWANCE & VERIFICATION TEST SUITE] TC Tracker ---', () =>
     assert.equal(staff1Requests[0].LeaveRequestID, 'LRQ-STAFF1-01');
     assert.equal(staff1Requests.some((r) => r.UserID === 'USR-STAFF-02'), false);
 
-    // 2. Staff attempting to call requireManager endpoint (all-requests): 403 Forbidden
-    let managerRouteBlocked = false;
+    // 2. Staff attempting to call requireAdmin endpoint (all-requests): 403 Forbidden
+    let adminRouteBlocked = false;
     const staffReq = { user: { userId: 'USR-STAFF-01', role: 'Staff' } } as any;
-    requireManager(
+    requireAdmin(
       staffReq,
       createMockResponse((code, body) => {
         assert.equal(code, 403);
         assert.match(body.message, /Forbidden.*Admin/);
-        managerRouteBlocked = true;
+        adminRouteBlocked = true;
       }),
       () => {
-        assert.fail('Staff must not pass requireManager');
+        assert.fail('Staff must not pass requireAdmin');
       }
     );
-    assert.ok(managerRouteBlocked);
+    assert.ok(adminRouteBlocked);
 
     // 3. Staff attempting to call requireAdmin endpoint (all-balances): 403 Forbidden
-    let adminRouteBlocked = false;
+    adminRouteBlocked = false;
     requireAdmin(
       staffReq,
       createMockResponse((code, body) => {

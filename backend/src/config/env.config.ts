@@ -94,7 +94,7 @@ export const config: EnvConfig = {
   port: parseInt(process.env.PORT || '5000', 10),
   frontendUrl: (
     process.env.FRONTEND_URL ||
-    (isRenderCloud ? 'https://tctracker-iitm.vercel.app' : 'http://localhost:5173')
+    'https://tctracker-iitm.vercel.app'
   ).replace(/\/+$/, ''),
   sessionSecret,
   passwordPepper,

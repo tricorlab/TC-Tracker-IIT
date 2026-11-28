@@ -142,14 +142,17 @@ export class GoogleSheetsService {
           throw error;
         }
 
-        // Check if transient error (429 rate limit, 503 service unavailable, 500/502, network reset)
+        // Check if transient error (429 rate limit, 503 service unavailable, 500/502, network reset, transient DNS)
         const isTransient =
           statusCode === 429 ||
           statusCode === 503 ||
           statusCode === 500 ||
           statusCode === 502 ||
           error?.code === 'ECONNRESET' ||
-          error?.code === 'ETIMEDOUT';
+          error?.code === 'ETIMEDOUT' ||
+          error?.code === 'EAI_AGAIN' ||
+          error?.code === 'ENOTFOUND' ||
+          String(error?.message || '').includes('ENOTFOUND');
 
         if (!isTransient || attempt > maxRetries) {
           throw error;
@@ -198,6 +201,15 @@ export class GoogleSheetsService {
       rawMsg.includes('no start line')
     ) {
       return `Google Service Account Authentication Failed: Invalid private key format or clock skew. Ensure GOOGLE_PRIVATE_KEY contains the complete '-----BEGIN PRIVATE KEY-----' to '-----END PRIVATE KEY-----' block with proper newlines. Details: ${rawMsg}`;
+    }
+
+    if (
+      error?.code === 'ENOTFOUND' ||
+      error?.code === 'EAI_AGAIN' ||
+      rawMsg.includes('ENOTFOUND') ||
+      rawMsg.includes('getaddrinfo')
+    ) {
+      return `Network / DNS Resolution Error: The server cannot reach Google API servers (${rawMsg}). Please check your internet connection, DNS configuration (e.g. 8.8.8.8 or 1.1.1.1), or proxy/firewall settings.`;
     }
 
     if (error?.code === 'ETIMEDOUT' || error?.code === 'ESOCKETTIMEDOUT' || rawMsg.includes('timeout')) {

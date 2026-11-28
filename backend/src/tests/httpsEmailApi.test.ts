@@ -30,6 +30,7 @@ describe('--- [FIRST-PARTY EMAIL TEST SUITE] Google Apps Script & SMTP Dispatch 
   });
 
   it('2. getActiveProvider prioritizes Google Apps Script over SMTP for cloud compatibility', () => {
+    delete process.env.EMAIL_PROVIDER;
     process.env.GMAIL_USER = 'sender@gmail.com';
     process.env.GMAIL_APP_PASSWORD = 'app-password';
     process.env.APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx_live/exec';

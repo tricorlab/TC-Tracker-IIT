@@ -8,7 +8,7 @@ import { emailService } from '../services/email.service.js';
 import { userService } from '../services/userService.js';
 import { activityLogService } from '../services/activityLog.service.js';
 import { dashboardService } from '../services/dashboard.service.js';
-import { requireAdmin, requireManager, requireStaff } from '../middlewares/role.middleware.js';
+import { requireAdmin, requireStaff } from '../middlewares/role.middleware.js';
 import { UserRow } from '../types/database.types.js';
 
 describe('--- [PHASE 4 TEST SUITE] Attendance & Leave Management Engine ---', () => {

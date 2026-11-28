@@ -23,7 +23,7 @@
     "db:backup": "npm run db:backup --prefix backend",
     "test:email": "npm run test:email --prefix backend",
     "typecheck:backend": "npm run typecheck --prefix backend",
-    "typecheck:frontend": "npm run build --prefix frontend"
+    "typecheck:frontend": "npm run typecheck --prefix frontend"
   },
   "keywords": [
     "attendance",

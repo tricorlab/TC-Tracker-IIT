@@ -19,6 +19,27 @@ export function escapeHtml(str: any): string {
     .replace(/'/g, '&#39;');
 }
 
+/**
+ * Normalizes web URLs used in transactional email action buttons and links.
+ * Strictly prevents localhost / 127.0.0.1 addresses in outbound emails,
+ * redirecting them to the canonical production URL (https://tctracker-iitm.vercel.app).
+ */
+export function normalizeEmailWebUrl(url: string | undefined, defaultPath: string = '/login'): string {
+  const productionBase = 'https://tctracker-iitm.vercel.app';
+  const defaultUrl = `${productionBase}${defaultPath}`;
+  if (!url || typeof url !== 'string') return defaultUrl;
+  const trimmed = url.trim();
+  if (!trimmed || trimmed.includes('localhost') || trimmed.includes('127.0.0.1')) {
+    try {
+      const parsed = new URL(trimmed);
+      return `${productionBase}${parsed.pathname}${parsed.search}`;
+    } catch {
+      return defaultUrl;
+    }
+  }
+  return trimmed;
+}
+
 export interface LeaveEmailNotificationPayload {
   leaveRequestId: string;
   staffName: string;
@@ -1168,7 +1189,7 @@ Allocated At:      ${attemptedAt}
     const logId = `EML-WLC-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const attemptedAt = new Date().toISOString();
     const recipient = (payload.staffEmail || '').trim().toLowerCase();
-    const loginUrl = payload.loginUrl || 'http://localhost:5173/login';
+    const loginUrl = normalizeEmailWebUrl(payload.loginUrl, '/login');
     const emailSubject = 'Welcome to TC Tracker — Your Account Credentials';
 
     const textBody = `
@@ -1323,11 +1344,7 @@ If you have any questions, please contact your administrator.
     const logId = `EML-ADM-RST-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
     const attemptedAt = new Date().toISOString();
     const recipient = (payload.staffEmail || '').trim().toLowerCase();
-    const loginUrl =
-      payload.loginUrl ||
-      (process.env.FRONTEND_URL
-        ? `${process.env.FRONTEND_URL.replace(/\/+$/, '')}/login`
-        : 'http://localhost:5173/login');
+    const loginUrl = normalizeEmailWebUrl(payload.loginUrl || process.env.FRONTEND_URL, '/login');
     const emailSubject = 'TC Tracker — Temporary Login Credentials (Password Reset)';
     const adminLabel = payload.adminName ? `Administrator (${payload.adminName})` : 'An administrator';
 
@@ -1486,6 +1503,7 @@ please contact your administrator immediately.
     const attemptedAt = new Date().toISOString();
     const recipient = (payload.staffEmail || '').trim().toLowerCase();
     const expiryMins = payload.expiresInMinutes || 15;
+    const resetLink = normalizeEmailWebUrl(payload.resetLink, '/reset-password');
     const emailSubject = 'TC Tracker — Password Reset Request';
 
     const textBody = `
@@ -1501,7 +1519,7 @@ CHOOSE EITHER METHOD TO RESET YOUR PASSWORD:
 
 METHOD 1: ONE-CLICK RESET LINK
 Click or copy this link into your browser:
-${payload.resetLink}
+${resetLink}
 
 METHOD 2: 6-DIGIT VERIFICATION CODE (OTP)
 Enter this verification code on the reset page:
@@ -1547,10 +1565,10 @@ IMPORTANT:
       <div class="method-card">
         <div class="method-title">Option 1: One-Click Reset Link</div>
         <div style="margin: 12px 0;">
-          <a href="${escapeHtml(payload.resetLink)}" class="btn" target="_blank" rel="noopener noreferrer">Reset My Password</a>
+          <a href="${escapeHtml(resetLink)}" class="btn" target="_blank" rel="noopener noreferrer">Reset My Password</a>
         </div>
         <div style="font-size: 12px; color: #94a3b8; word-break: break-all; margin-top: 8px;">
-          Or copy URL: <a href="${escapeHtml(payload.resetLink)}" style="color: #3b82f6;">${escapeHtml(payload.resetLink)}</a>
+          Or copy URL: <a href="${escapeHtml(resetLink)}" style="color: #3b82f6;">${escapeHtml(resetLink)}</a>
         </div>
       </div>
 
@@ -1652,7 +1670,10 @@ IMPORTANT:
   }> {
     const priority = payload.priority || 'Normal';
     const category = payload.category || 'General';
-    const portalUrl = payload.portalUrl || process.env.PORTAL_URL || process.env.FRONTEND_URL || 'http://localhost:5173/notices';
+    const portalUrl = normalizeEmailWebUrl(
+      payload.portalUrl || process.env.PORTAL_URL || process.env.FRONTEND_URL,
+      '/notices'
+    );
     const attemptedAt = new Date().toISOString();
     const displayDate = payload.createdAt
       ? new Date(payload.createdAt).toLocaleDateString('en-US', {

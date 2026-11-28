@@ -18,7 +18,6 @@ export type StatusVariant =
   | 'active'
   | 'inactive'
   | 'admin'
-  | 'manager'
   | 'staff'
   | 'recorded'
   | 'pending'
@@ -53,7 +52,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       if (s === 'active') return 'active';
       if (s === 'inactive') return 'inactive';
       if (s === 'admin') return 'admin';
-      if (s === 'manager') return 'manager';
       if (s === 'staff') return 'staff';
       if (s.includes('record')) return 'recorded';
       if (s.includes('withdraw') || s.includes('cancel')) return 'withdrawn';
@@ -119,13 +117,6 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
       text: 'text-white',
       border: 'border-slate-900',
       dot: 'bg-emerald-400',
-      icon: Shield,
-    },
-    manager: {
-      bg: 'bg-slate-100',
-      text: 'text-slate-800',
-      border: 'border-slate-300/80',
-      dot: 'bg-blue-500',
       icon: Shield,
     },
     staff: {

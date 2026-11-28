@@ -17,16 +17,6 @@ export class DashboardController {
     }
   }
 
-  public async getManager(req: Request, res: Response): Promise<void> {
-    try {
-      const date = req.query.date as string | undefined;
-      const data = await dashboardService.getManagerDashboard(date);
-      res.json({ success: true, dashboard: data, data });
-    } catch (err: any) {
-      res.status(400).json({ success: false, message: err.message });
-    }
-  }
-
   public async getAdmin(req: Request, res: Response): Promise<void> {
     try {
       const date = req.query.date as string | undefined;

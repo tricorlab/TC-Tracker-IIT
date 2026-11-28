@@ -6,7 +6,7 @@ import { holidayService } from '../services/holiday.service.js';
 import { leaveService } from '../services/leave.service.js';
 import { emailService } from '../services/email.service.js';
 import { activityLogService } from '../services/activityLog.service.js';
-import { requireAdmin, requireManager, requireStaff } from '../middlewares/role.middleware.js';
+import { requireAdmin, requireStaff } from '../middlewares/role.middleware.js';
 import { reportController } from '../controllers/report.controller.js';
 import { dashboardController } from '../controllers/dashboard.controller.js';
 import { UserRow } from '../types/database.types.js';

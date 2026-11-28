@@ -830,7 +830,7 @@ export interface StaffDashboardData {
   upcomingHolidays?: HolidayItem[];
 }
 
-export interface ManagerDashboardData {
+export interface AdminDashboardData {
   date?: string;
   selectedDate?: string;
   totalStaff?: number;
@@ -866,14 +866,10 @@ export interface ManagerDashboardData {
     Reason?: string;
     SubmittedAt: string;
   }>;
-}
-
-export interface AdminDashboardData extends ManagerDashboardData {
   totalUsers?: number;
   activeStaffCount?: number;
   totalActiveStaff?: number;
   totalBalancesRecorded?: number;
-  managersCount?: number;
   adminsCount?: number;
   onLeaveToday?: Array<{
     userId: string;
@@ -924,20 +920,6 @@ export interface AdminDashboardData extends ManagerDashboardData {
 export async function fetchStaffDashboard(): Promise<{ success: boolean; dashboard: StaffDashboardData }> {
   return cachedApiFetch('dashboard:staff', CACHE_TTLS.DASHBOARD, async () => {
     const res = await apiFetch<any>('/api/dashboard/staff');
-    return {
-      success: true,
-      dashboard: res?.dashboard || res?.data || res,
-    };
-  });
-}
-
-export async function fetchManagerDashboard(
-  date?: string
-): Promise<{ success: boolean; dashboard: ManagerDashboardData }> {
-  const url = date ? `/api/dashboard/manager?date=${encodeURIComponent(date)}` : '/api/dashboard/manager';
-  const cacheKey = `dashboard:manager:${date || 'today'}`;
-  return cachedApiFetch(cacheKey, CACHE_TTLS.DASHBOARD, async () => {
-    const res = await apiFetch<any>(url);
     return {
       success: true,
       dashboard: res?.dashboard || res?.data || res,
