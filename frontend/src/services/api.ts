@@ -917,7 +917,10 @@ export interface AdminDashboardData {
   }>;
 }
 
-export async function fetchStaffDashboard(): Promise<{ success: boolean; dashboard: StaffDashboardData }> {
+export async function fetchStaffDashboard(forceRefresh = false): Promise<{ success: boolean; dashboard: StaffDashboardData }> {
+  if (forceRefresh) {
+    clearClientCache('dashboard:staff');
+  }
   return cachedApiFetch('dashboard:staff', CACHE_TTLS.DASHBOARD, async () => {
     const res = await apiFetch<any>('/api/dashboard/staff');
     return {

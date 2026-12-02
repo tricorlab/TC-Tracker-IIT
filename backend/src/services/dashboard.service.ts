@@ -68,8 +68,9 @@ export class DashboardService {
     }
     leaveCount = Math.round(leaveCount * 100) / 100;
 
-    // Recent attendance records (last 7 days)
-    const allAttendance = await attendanceService.getEmployeeAttendanceHistory(userId);
+    // Recent attendance records (last 7 days up to today +1d for timezone tolerance, so future leaves don't hide today)
+    const maxRecentDate = new Date(now.getTime() + 86400000).toISOString().slice(0, 10);
+    const allAttendance = await attendanceService.getEmployeeAttendanceHistory(userId, undefined, maxRecentDate);
     const recentAttendance = allAttendance.slice(0, 7).map((a) => ({
       ...a,
       date: a.AttendanceDate,

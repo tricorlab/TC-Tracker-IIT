@@ -254,7 +254,7 @@ export const StaffDashboardView: React.FC = () => {
     setError(null);
     try {
       const [res, reqRes, noticeRes] = await Promise.all([
-        fetchStaffDashboard(),
+        fetchStaffDashboard(isSilent),
         fetchMyLeaveRequests(),
         fetchNotices({ status: 'Active', limit: 1 }).catch(() => null),
       ]);
@@ -296,16 +296,23 @@ export const StaffDashboardView: React.FC = () => {
   };
 
   // Determine today's date (local YYYY-MM-DD) and attendance status
-  const todayStr = CURRENT_DATE.toLocaleDateString('en-CA');
-  const isSundayToday = CURRENT_DATE.getDay() === 0;
+  const nowDate = new Date();
+  const todayStr = nowDate.toLocaleDateString('en-CA');
+  const isSundayToday = nowDate.getDay() === 0;
 
-  const todayRecord = (data as any)?.recentAttendance?.find(
+  const recentTodayRecord = (data as any)?.recentAttendance?.find(
     (att: any) =>
       att.AttendanceDate === todayStr ||
       att.Date === todayStr ||
       att.date === todayStr ||
       att.attendanceDate === todayStr
   );
+
+  const monthlyTodayRecord = data?.monthlyAttendance?.records?.find(
+    (rec) => rec.date === todayStr && (rec.status === 'Present' || rec.status === 'Absent')
+  );
+
+  const todayRecord = recentTodayRecord || monthlyTodayRecord;
 
   const rawTodayStatus = todayRecord ? (todayRecord.Status || todayRecord.status) : undefined;
   const todayStatus: 'Present' | 'Absent' | 'Not Marked' =
