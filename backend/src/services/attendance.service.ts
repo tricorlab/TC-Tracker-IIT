@@ -83,6 +83,31 @@ export interface MonthlyAttendanceSummary {
   }>;
 }
 
+/**
+ * Resolves an attendance row's date to canonical YYYY-MM-DD, recovering from
+ * Google Sheets US/locale date auto-formatting (e.g. '12/2/2026') using AttendanceID when available.
+ */
+function resolveAttendanceDate(row: Partial<AttendanceRow>): string {
+  const rawDate = String(row.AttendanceDate || '').trim();
+  const idMatch = String(row.AttendanceID || '').trim().match(/^ATT-(\d{4})(\d{2})(\d{2})-/);
+
+  if (idMatch && rawDate) {
+    const [, idY, idM, idD] = idMatch;
+    const parts = rawDate.split(/[T ]/)[0].split(/[-/]/);
+    if (parts.length === 3 && parts[2].length === 4 && parts[2] === idY) {
+      const p1 = Number(parts[0]);
+      const p2 = Number(parts[1]);
+      const mNum = Number(idM);
+      const dNum = Number(idD);
+      if ((p1 === mNum && p2 === dNum) || (p1 === dNum && p2 === mNum)) {
+        return `${idY}-${idM}-${idD}`;
+      }
+    }
+  }
+
+  return normalizeDateString(rawDate);
+}
+
 export class AttendanceService {
   private mockAttendance: AttendanceRow[] = [];
 
@@ -136,7 +161,7 @@ export class AttendanceService {
     const normalizedDate = normalizeDateString(dateStr);
     const allAttendance = await this.getAllAttendance();
     const dateRecords = allAttendance.filter(
-      (a) => normalizeDateString(String(a.AttendanceDate || '')) === normalizedDate
+      (a) => resolveAttendanceDate(a) === normalizedDate
     );
 
     const isSunday = holidayService.isSunday(normalizedDate);
@@ -242,7 +267,7 @@ export class AttendanceService {
       const existingIdx = allAttendance.findIndex(
         (a) =>
           String(a.UserID || '').trim().toLowerCase() === entryUserKey &&
-          normalizeDateString(String(a.AttendanceDate || '')) === normalizedTargetDate
+          resolveAttendanceDate(a) === normalizedTargetDate
       );
 
       // Handle unmarking / resetting to 'Not Marked'
@@ -288,6 +313,7 @@ export class AttendanceService {
         const prevRecord = allAttendance[existingIdx];
         const prevSnapshot = JSON.stringify(prevRecord);
 
+        prevRecord.AttendanceDate = normalizedTargetDate;
         prevRecord.Status = entry.status;
         prevRecord.MarkedBy = markedByUserId;
         prevRecord.UpdatedAt = now;
@@ -305,7 +331,8 @@ export class AttendanceService {
               [
                 prevRecord.AttendanceID,
                 prevRecord.UserID,
-                prevRecord.AttendanceDate,
+                // Prefix single quote so Google Sheets stores YYYY-MM-DD as literal text (prevents locale date reformatting)
+                `'${normalizedTargetDate}`,
                 prevRecord.Status,
                 prevRecord.MarkedBy,
                 prevRecord.CreatedAt,
@@ -331,9 +358,9 @@ export class AttendanceService {
       } else {
         // Create new record
         const newRecord: AttendanceRow = {
-          AttendanceID: `ATT-${dateStr.replace(/-/g, '')}-${entry.userId}-${Math.floor(Math.random() * 1000)}`,
+          AttendanceID: `ATT-${normalizedTargetDate.replace(/-/g, '')}-${entry.userId}-${Math.floor(Math.random() * 1000)}`,
           UserID: entry.userId.trim(),
-          AttendanceDate: dateStr.trim(),
+          AttendanceDate: normalizedTargetDate,
           Status: entry.status,
           MarkedBy: markedByUserId,
           CreatedAt: now,
@@ -344,7 +371,8 @@ export class AttendanceService {
         newRowsToAppend.push([
           newRecord.AttendanceID,
           newRecord.UserID,
-          newRecord.AttendanceDate,
+          // Prefix single quote so Google Sheets stores YYYY-MM-DD as literal text (prevents locale date reformatting)
+          `'${newRecord.AttendanceDate}`,
           newRecord.Status,
           newRecord.MarkedBy,
           newRecord.CreatedAt,
@@ -366,14 +394,14 @@ export class AttendanceService {
       }
     }
 
+    // Execute batch range updates before deletions so row indices do not shift
+    if (rangesToBatchUpdate.length > 0 && googleSheetsService.isLiveApiEnabled()) {
+      await googleSheetsService.batchUpdateSheetRanges(rangesToBatchUpdate);
+    }
+
     // Execute batch deletions safely in descending order
     if (rowIndicesToDelete.length > 0 && googleSheetsService.isLiveApiEnabled()) {
       await googleSheetsService.deleteSheetRows(SHEET_NAMES.ATTENDANCE, rowIndicesToDelete);
-    }
-
-    // Execute batch range updates in a single API call
-    if (rangesToBatchUpdate.length > 0 && googleSheetsService.isLiveApiEnabled()) {
-      await googleSheetsService.batchUpdateSheetRanges(rangesToBatchUpdate);
     }
 
     // Batch append all new records in a single Google Sheets API call
@@ -408,7 +436,7 @@ export class AttendanceService {
     const userRecords = allAttendance
       .map((a) => ({
         ...a,
-        _normDate: normalizeDateString(String(a.AttendanceDate || '')),
+        _normDate: resolveAttendanceDate(a),
         _normStatus: String(a.Status || '').trim(),
       }))
       .filter(
@@ -536,7 +564,7 @@ export class AttendanceService {
     return all
       .map((a) => ({
         ...a,
-        AttendanceDate: normalizeDateString(String(a.AttendanceDate || '')),
+        AttendanceDate: resolveAttendanceDate(a),
         Status: String(a.Status || '').trim() as ValidAttendanceStatus,
       }))
       .filter((a) => {
@@ -620,7 +648,7 @@ export class AttendanceService {
     // Map: `${userId}|${dateStr}` -> status
     const userDateStatusMap = new Map<string, ValidAttendanceStatus>();
     for (const a of allAttendance) {
-      const d = normalizeDateString(String(a.AttendanceDate || ''));
+      const d = resolveAttendanceDate(a);
       if (d >= startDate && d <= endDate) {
         userDateStatusMap.set(
           `${String(a.UserID || '').trim().toLowerCase()}|${d}`,

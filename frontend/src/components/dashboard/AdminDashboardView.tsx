@@ -74,13 +74,13 @@ export const AdminDashboardView: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [quickMarking, setQuickMarking] = useState<boolean>(false);
-  const [fallbackTodayStr] = useState(() => new Date().toISOString().slice(0, 10));
+  const [fallbackTodayStr] = useState(() => new Date().toLocaleDateString('en-CA'));
 
   const loadData = async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetchAdminDashboard();
+      const res = await fetchAdminDashboard(fallbackTodayStr);
       setData(res.dashboard);
     } catch (err: any) {
       setError(err?.message || 'Failed to load admin dashboard data');
@@ -114,7 +114,7 @@ export const AdminDashboardView: React.FC = () => {
       return;
     }
 
-    const targetDate = data.selectedDate || new Date().toISOString().slice(0, 10);
+    const targetDate = data.selectedDate || fallbackTodayStr;
     const confirmed = window.confirm(
       `Mark all ${unmarked.length} remaining unmarked staff members as "Present" for ${targetDate}?`
     );
