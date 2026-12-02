@@ -53,21 +53,22 @@ export const ForceChangePasswordModal: React.FC = () => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/80 backdrop-blur-sm animate-fadeIn">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
-        {/* Header */}
-        <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 p-6 text-white text-center">
-          <div className="inline-flex items-center justify-center w-14 h-14 bg-white/20 rounded-full mb-3 backdrop-blur-md">
-            <ShieldAlert className="w-8 h-8 text-white" />
+    <div className="fixed inset-0 z-[100] overflow-y-auto bg-slate-900/80 backdrop-blur-sm animate-fade-in">
+      <div className="min-h-full flex items-center justify-center p-4">
+        <div className="w-full max-w-md max-h-[92vh] flex flex-col bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden">
+          {/* Header */}
+          <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-amber-600 p-5 sm:p-6 text-white text-center shrink-0">
+            <div className="inline-flex items-center justify-center w-12 h-12 sm:w-14 sm:h-14 bg-white/20 rounded-full mb-3 backdrop-blur-md">
+              <ShieldAlert className="w-7 h-7 sm:w-8 sm:h-8 text-white" />
+            </div>
+            <h2 className="text-lg sm:text-xl font-bold">Action Required: Set New Password</h2>
+            <p className="text-xs sm:text-sm text-amber-100 mt-1">
+              You signed in with a temporary password. Please establish your private password to access your account.
+            </p>
           </div>
-          <h2 className="text-xl font-bold">Action Required: Set New Password</h2>
-          <p className="text-sm text-amber-100 mt-1">
-            You signed in with a temporary password. Please establish your private password to access your account.
-          </p>
-        </div>
 
-        {/* Form Body */}
-        <form onSubmit={handleSubmit} className="p-6 space-y-4">
+          {/* Form Body */}
+          <form onSubmit={handleSubmit} className="p-5 sm:p-6 space-y-4 overflow-y-auto">
           {error && (
             <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-sm rounded-lg flex items-start gap-2">
               <XCircle className="w-5 h-5 text-rose-500 shrink-0 mt-0.5" />
@@ -174,7 +175,8 @@ export const ForceChangePasswordModal: React.FC = () => {
               Sign out and change later
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       </div>
     </div>
   );

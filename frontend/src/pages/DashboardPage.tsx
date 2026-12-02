@@ -295,8 +295,8 @@ export const StaffDashboardView: React.FC = () => {
     }
   };
 
-  // Determine today's date and attendance status
-  const todayStr = CURRENT_DATE.toISOString().slice(0, 10);
+  // Determine today's date (local YYYY-MM-DD) and attendance status
+  const todayStr = CURRENT_DATE.toLocaleDateString('en-CA');
   const isSundayToday = CURRENT_DATE.getDay() === 0;
 
   const todayRecord = (data as any)?.recentAttendance?.find(

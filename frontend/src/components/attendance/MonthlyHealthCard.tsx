@@ -65,15 +65,14 @@ export const MonthlyHealthCard: React.FC<MonthlyHealthCardProps> = ({
   const [showSlipModal, setShowSlipModal] = useState<boolean>(false);
   const [slipGeneratedOn, setSlipGeneratedOn] = useState<string>(() => new Date().toLocaleString('en-US'));
 
-  // Sync with initialSummary when prop changes and matches current selected period
+  // Sync with initialSummary when prop changes from parent (e.g. page-level month navigation)
   const [prevInitialSummary, setPrevInitialSummary] = useState(initialSummary);
   if (initialSummary !== prevInitialSummary) {
     setPrevInitialSummary(initialSummary);
-    if (
-      initialSummary &&
-      initialSummary.year === selectedYear &&
-      initialSummary.month === selectedMonth
-    ) {
+    if (initialSummary) {
+      setSelectedYear(initialSummary.year);
+      setSelectedMonth(initialSummary.month);
+      setSelectedRecord(null);
       setSummary(initialSummary);
     }
   }

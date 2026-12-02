@@ -4,6 +4,7 @@ import { AttendanceRow } from '../types/database.types.js';
 import { userService } from './userService.js';
 import { holidayService } from './holiday.service.js';
 import { activityLogService } from './activityLog.service.js';
+import { normalizeDateString } from './leavePolicy.service.js';
 import { validateDate, validateAttendanceStatus } from '../validation/sheetValidators.js';
 
 export interface DailyAttendanceItem {
@@ -132,22 +133,31 @@ export class AttendanceService {
       (u) => userService.parseIsActive(u.IsActive) && u.Role === 'Staff'
     );
 
+    const normalizedDate = normalizeDateString(dateStr);
     const allAttendance = await this.getAllAttendance();
-    const dateRecords = allAttendance.filter((a) => a.AttendanceDate.trim() === dateStr.trim());
+    const dateRecords = allAttendance.filter(
+      (a) => normalizeDateString(String(a.AttendanceDate || '')) === normalizedDate
+    );
 
-    const isSunday = holidayService.isSunday(dateStr);
+    const isSunday = holidayService.isSunday(normalizedDate);
     const holidays = await holidayService.getAllHolidays();
-    const holidayMatch = holidays.find((h) => h.HolidayDate.trim() === dateStr.trim());
+    const holidayMatch = holidays.find(
+      (h) => normalizeDateString(String(h.HolidayDate || '')) === normalizedDate
+    );
 
     let presentCount = 0;
     let absentCount = 0;
     let notMarkedCount = 0;
 
     const staffAttendance: DailyAttendanceItem[] = activeStaff.map((staff) => {
-      const match = dateRecords.find((a) => a.UserID.trim() === staff.UserID.trim());
+      const staffIdKey = String(staff.UserID || '').trim().toLowerCase();
+      const match = dateRecords.find(
+        (a) => String(a.UserID || '').trim().toLowerCase() === staffIdKey
+      );
       if (match) {
-        if (match.Status === 'Present') presentCount++;
-        else if (match.Status === 'Absent') absentCount++;
+        const cleanStatus = String(match.Status || '').trim();
+        if (cleanStatus === 'Present') presentCount++;
+        else if (cleanStatus === 'Absent') absentCount++;
 
         return {
           userId: staff.UserID.trim(),
@@ -155,7 +165,7 @@ export class AttendanceService {
           email: staff.Email.trim(),
           role: staff.Role,
           attendanceId: match.AttendanceID,
-          status: match.Status as ValidAttendanceStatus,
+          status: cleanStatus as ValidAttendanceStatus,
           markedBy: match.MarkedBy,
           updatedAt: match.UpdatedAt,
         };
@@ -219,14 +229,20 @@ export class AttendanceService {
         }
       }
 
-      const userExists = allUsers.find((u) => u.UserID.trim() === entry.userId.trim());
+      const userExists = allUsers.find(
+        (u) => String(u.UserID || '').trim().toLowerCase() === String(entry.userId || '').trim().toLowerCase()
+      );
       if (!userExists) {
         throw new Error(`Referenced UserID '${entry.userId}' does not exist.`);
       }
 
       // Check for existing record for this user and date
+      const normalizedTargetDate = normalizeDateString(dateStr);
+      const entryUserKey = String(entry.userId || '').trim().toLowerCase();
       const existingIdx = allAttendance.findIndex(
-        (a) => a.UserID.trim() === entry.userId.trim() && a.AttendanceDate.trim() === dateStr.trim()
+        (a) =>
+          String(a.UserID || '').trim().toLowerCase() === entryUserKey &&
+          normalizeDateString(String(a.AttendanceDate || '')) === normalizedTargetDate
       );
 
       // Handle unmarking / resetting to 'Not Marked'
@@ -387,14 +403,23 @@ export class AttendanceService {
     const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
     const monthPrefix = `${year}-${String(month).padStart(2, '0')}`;
 
+    const targetUserKey = String(userId || '').trim().toLowerCase();
     const allAttendance = await this.getAllAttendance();
-    const userRecords = allAttendance.filter(
-      (a) => a.UserID.trim() === userId.trim() && a.AttendanceDate.startsWith(monthPrefix)
-    );
+    const userRecords = allAttendance
+      .map((a) => ({
+        ...a,
+        _normDate: normalizeDateString(String(a.AttendanceDate || '')),
+        _normStatus: String(a.Status || '').trim(),
+      }))
+      .filter(
+        (a) =>
+          String(a.UserID || '').trim().toLowerCase() === targetUserKey &&
+          a._normDate.startsWith(monthPrefix)
+      );
 
     const holidays = await holidayService.getHolidaysByYear(year);
     const holidayMap = new Map<string, string>();
-    holidays.forEach((h) => holidayMap.set(h.HolidayDate.trim(), h.HolidayName));
+    holidays.forEach((h) => holidayMap.set(normalizeDateString(String(h.HolidayDate || '')), h.HolidayName));
 
     let userLeaves: any[] = [];
     try {
@@ -425,11 +450,11 @@ export class AttendanceService {
       if (isHoliday) totalHolidays++;
       if (!isSunday && !isHoliday) totalWorkingDays++;
 
-      const match = userRecords.find((a) => a.AttendanceDate.trim() === dateStr);
+      const match = userRecords.find((a) => a._normDate === dateStr);
       let status: ValidAttendanceStatus | 'Not Marked' = 'Not Marked';
 
       if (match) {
-        status = match.Status as ValidAttendanceStatus;
+        status = match._normStatus as ValidAttendanceStatus;
         if (status === 'Present') presentCount++;
         else if (status === 'Absent') absentCount++;
       } else {
@@ -438,7 +463,11 @@ export class AttendanceService {
 
       // Check leave requests for this date
       const leaveMatch = userLeaves.find(
-        (l) => l.StartDate && l.EndDate && l.StartDate.trim() <= dateStr && l.EndDate.trim() >= dateStr
+        (l) =>
+          l.StartDate &&
+          l.EndDate &&
+          normalizeDateString(String(l.StartDate)) <= dateStr &&
+          normalizeDateString(String(l.EndDate)) >= dateStr
       );
       const isLeave = Boolean(leaveMatch);
       const leaveType = leaveMatch?.LeaveType;
@@ -500,12 +529,23 @@ export class AttendanceService {
     endDate?: string
   ): Promise<AttendanceRow[]> {
     const all = await this.getAllAttendance();
-    return all.filter((a) => {
-      if (a.UserID.trim() !== userId.trim()) return false;
-      if (startDate && a.AttendanceDate < startDate) return false;
-      if (endDate && a.AttendanceDate > endDate) return false;
-      return true;
-    }).sort((a, b) => b.AttendanceDate.localeCompare(a.AttendanceDate));
+    const targetUserKey = String(userId || '').trim().toLowerCase();
+    const normStart = startDate ? normalizeDateString(startDate) : undefined;
+    const normEnd = endDate ? normalizeDateString(endDate) : undefined;
+
+    return all
+      .map((a) => ({
+        ...a,
+        AttendanceDate: normalizeDateString(String(a.AttendanceDate || '')),
+        Status: String(a.Status || '').trim() as ValidAttendanceStatus,
+      }))
+      .filter((a) => {
+        if (String(a.UserID || '').trim().toLowerCase() !== targetUserKey) return false;
+        if (normStart && a.AttendanceDate < normStart) return false;
+        if (normEnd && a.AttendanceDate > normEnd) return false;
+        return true;
+      })
+      .sort((a, b) => b.AttendanceDate.localeCompare(a.AttendanceDate));
   }
 
   /**
@@ -580,9 +620,12 @@ export class AttendanceService {
     // Map: `${userId}|${dateStr}` -> status
     const userDateStatusMap = new Map<string, ValidAttendanceStatus>();
     for (const a of allAttendance) {
-      const d = a.AttendanceDate.trim();
+      const d = normalizeDateString(String(a.AttendanceDate || ''));
       if (d >= startDate && d <= endDate) {
-        userDateStatusMap.set(`${a.UserID.trim().toLowerCase()}|${d}`, a.Status as ValidAttendanceStatus);
+        userDateStatusMap.set(
+          `${String(a.UserID || '').trim().toLowerCase()}|${d}`,
+          String(a.Status || '').trim() as ValidAttendanceStatus
+        );
       }
     }
 
